@@ -18,9 +18,14 @@ if [ ! -x "$BIN" ]; then
   exit 1
 fi
 
+# Termux sets LD_PRELOAD=libtermux-exec-ld-preload.so (bionic). The musl
+# loader inherits it and dies with "symbol not found" (__register_atfork
+# etc.). Clear it before launching the musl binary (and its serve child).
+unset LD_PRELOAD
+
 # Already on a musl system (Alpine etc.): run directly.
 if [ -e /lib/ld-musl-aarch64.so.1 ] || [ -e /lib/ld-musl-x86_64.so.1 ]; then
-  exec "$BIN" "$@"
+  exec env -u LD_PRELOAD "$BIN" "$@"
 fi
 
 if ! command -v proot >/dev/null 2>&1; then
@@ -39,4 +44,4 @@ BINDS=(
 [ -f "$PREFIX/etc/tls/cert.pem" ] && BINDS+=(-b "$PREFIX/etc/tls/cert.pem:/etc/ssl/certs/ca-certificates.crt")
 [ -f "$PREFIX/etc/hosts" ] && BINDS+=(-b "$PREFIX/etc/hosts:/etc/hosts")
 
-exec proot "${BINDS[@]}" "$BIN" "$@"
+exec env -u LD_PRELOAD proot "${BINDS[@]}" "$BIN" "$@"
