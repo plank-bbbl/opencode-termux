@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
 # opencode 对话模式 (dialogue mode): plain-text REPL for phones.
 # No TUI, no mouse, works in Termux with the on-screen keyboard.
-# Multi-turn via a fixed opencode session id.
+# Multi-turn via a fixed opencode session id. The id MUST start with
+# "ses" or the server rejects it (Expected a string starting with "ses");
+# `opencode run --session ses_xxx` creates the session on first use.
 # Free models are auto-marked FREE/可白嫖 in /models and /free.
 set -u
 PREFIX="${PREFIX:-/data/data/com.termux/files/usr}"
 FREE_LIST="${OPENCODE_FREE_MODELS:-$PREFIX/share/opencode-termux/free-models.txt}"
 [ -f "$FREE_LIST" ] || FREE_LIST="$(dirname "$0")/../share/free-models.txt"
 MODEL=""
-SESSION="termux-chat-$(date +%Y%m%d%H%M%S)-$$"
+new_session() { echo "ses_termuxchat$(date +%Y%m%d%H%M%S)$$$RANDOM"; }
+SESSION="$(new_session)"
 
 usage() {
   cat <<'EOF'
@@ -78,7 +81,7 @@ while true; do
     /help) usage ;;
     /models) list_models all ;;
     /free) list_models free ;;
-    /new) SESSION="termux-chat-$(date +%Y%m%d%H%M%S)-$$"; echo "新对话已开，上下文已清。" ;;
+    /new) SESSION="$(new_session)"; echo "新对话已开，上下文已清。" ;;
     /model\ *) MODEL="${line#/model }"; echo "模型已切到: $MODEL" ;;
     /model) echo "当前模型: ${MODEL:-默认}（/free 看免费模型）" ;;
     /*) echo "未知命令，/help 看帮助" ;;

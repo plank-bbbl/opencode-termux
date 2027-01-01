@@ -3,7 +3,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 VERSION="${OPENCODE_VERSION:-v2.7.0}"
-PKGVER="${PKG_VERSION:-0.1.1}"
+PKGVER="${PKG_VERSION:-0.1.2}"
 ALPINE="${ALPINE:-v3.21}"
 OUT="dist/opencode-termux-$PKGVER"
 mkdir -p build "$OUT/lib/opencode-termux" "$OUT/bin" "$OUT/share"
