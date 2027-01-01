@@ -1,0 +1,9 @@
+opencode-termux bundles unmodified third-party binaries in its Release tarball:
+
+- opencode (linux-arm64-musl) — MIT License, Copyright (c) 2025 opencode
+  https://github.com/sst/opencode — full license text in the upstream repo.
+- musl libc loader (ld-musl-aarch64.so.1) — MIT License, Alpine Linux build.
+- libstdc++ / libgcc_s — GPLv3 with GCC Runtime Library Exception, Alpine Linux build.
+
+This repository's own scripts (install.sh, bin/opencode, bin/opencode-chat)
+are MIT License, Copyright (c) 2026 鈴木. See LICENSE.

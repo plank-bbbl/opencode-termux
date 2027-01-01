@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# opencode 对话模式 (dialogue mode): plain-text REPL for phones.
+# No TUI, no mouse, works in Termux with the on-screen keyboard.
+# Multi-turn via a fixed opencode session id.
+# Free models are auto-marked FREE/可白嫖 in /models and /free.
+set -u
+PREFIX="${PREFIX:-/data/data/com.termux/files/usr}"
+FREE_LIST="${OPENCODE_FREE_MODELS:-$PREFIX/share/opencode-termux/free-models.txt}"
+[ -f "$FREE_LIST" ] || FREE_LIST="$(dirname "$0")/../share/free-models.txt"
+MODEL=""
+SESSION="termux-chat-$(date +%Y%m%d%H%M%S)-$$"
+
+usage() {
+  cat <<'EOF'
+opencode-chat — 手机版 opencode 对话模式（白嫖模型 / 免费模型）
+
+用法: opencode-chat [--model provider/model] [--free]
+  --free          自动选第一个免费模型（可白嫖，不用付费）
+  --model <id>    指定模型，如 opencode/deepseek-v4-flash-free
+
+对话里输入:
+  /models         模型列表，免费的自动标 FREE/可白嫖
+  /free           只看免费模型（可白嫖）
+  /model <id>     切换模型
+  /new            开新对话（清上下文）
+  /help           帮助
+  /exit           退出
+  其他文字        直接发给模型，多轮对话自动续上下文
+EOF
+}
+
+# Mark free models: exact match in bundled models.dev cost=0 list,
+# or the model id itself contains "free".
+mark_free() {
+  awk -v list="$FREE_LIST" '
+    BEGIN { while ((getline line < list) > 0) { if (line !~ /^#/ && line != "") free[line]=1 } }
+    {
+      id=$1
+      if (id in free || id ~ /free/) { print "FREE/可白嫖  " $0; n++ }
+      else print "             " $0
+    }
+    END { if (n) printf "\n共 %d 个免费模型（可白嫖）。用 /model <id> 切换，例如 /model opencode/deepseek-v4-flash-free\n", n > "/dev/stderr" }
+  '
+}
+
+list_models() { # $1 = all|free
+  echo "拉模型列表中…（免费的标 FREE/可白嫖，没钱用模型就选这些）"
+  if [ "$1" = free ]; then
+    opencode models 2>/dev/null | mark_free | grep '^FREE/可白嫖' || echo "没拉到模型，先跑 opencode auth 登录或检查网络"
+  else
+    opencode models 2>/dev/null | mark_free || echo "没拉到模型，先跑 opencode auth 登录或检查网络"
+  fi
+}
+
+pick_free() {
+  opencode models 2>/dev/null | mark_free 2>/dev/null | grep '^FREE/可白嫖' | awk '{print $2}' | grep '^opencode/' | head -1
+}
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --model|-m) MODEL="$2"; shift 2 ;;
+    --free) MODEL="$(pick_free)"; shift ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "未知参数: $1"; usage; exit 1 ;;
+  esac
+done
+
+echo "opencode 对话模式（手机版 opencode / Termux）"
+echo "模型: ${MODEL:-默认}    输入 /help 看命令，/free 看可白嫖的免费模型，/exit 退出"
+trap 'echo; echo "（已中断这一轮，继续输入，/exit 退出）"' INT
+
+while true; do
+  printf '\n你> '
+  IFS= read -r line || { echo; break; }
+  case "$line" in
+    "") continue ;;
+    /exit|/quit) break ;;
+    /help) usage ;;
+    /models) list_models all ;;
+    /free) list_models free ;;
+    /new) SESSION="termux-chat-$(date +%Y%m%d%H%M%S)-$$"; echo "新对话已开，上下文已清。" ;;
+    /model\ *) MODEL="${line#/model }"; echo "模型已切到: $MODEL" ;;
+    /model) echo "当前模型: ${MODEL:-默认}（/free 看免费模型）" ;;
+    /*) echo "未知命令，/help 看帮助" ;;
+    *)
+      args=(run --session "$SESSION")
+      [ -n "$MODEL" ] && args+=(--model "$MODEL")
+      opencode "${args[@]}" "$line" || echo "（这一轮失败了，检查网络/登录：opencode auth）"
+      ;;
+  esac
+done
+echo "拜拜。"

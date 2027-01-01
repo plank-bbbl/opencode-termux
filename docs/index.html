@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>opencode termux 手机版opencode — 白嫖模型 免费模型 没钱用模型 开源</title>
+<meta name="description" content="opencode termux 适配：手机版opencode，在 Termux 里跑开源 opencode，对话模式，免费模型自动标 FREE/可白嫖，没钱用模型也能白嫖模型，开源 MIT。">
+<meta name="keywords" content="白嫖模型,opencode termux,手机版opencode,免费模型,没钱用模型,开源,opencode,termux,手机编程,AI编程">
+<meta property="og:title" content="opencode termux 手机版opencode — 白嫖模型/免费模型">
+<meta property="og:description" content="没钱用模型？Termux 里跑 opencode，免费模型自动标 FREE/可白嫖，开源免费。">
+<style>
+body{font-family:system-ui,sans-serif;max-width:760px;margin:0 auto;padding:24px 16px;line-height:1.7;color:#1a1a1a}
+h1{font-size:28px}code{background:#f0f0f0;padding:2px 6px;border-radius:4px}
+pre{background:#111;color:#eee;padding:14px;border-radius:8px;overflow-x:auto}
+.free{background:#e6ffe6;border:1px solid #8d8;padding:12px;border-radius:8px}
+a{color:#06c}
+</style>
+</head>
+<body>
+<h1>opencode termux · 手机版opencode</h1>
+<p><strong>白嫖模型 / 免费模型 / 没钱用模型 / 开源</strong> —— 在手机 Termux 里跑开源 AI 编程 agent <a href="https://github.com/sst/opencode">opencode</a>，对话模式纯文本，免费模型自动标 <code>FREE/可白嫖</code>。</p>
+
+<div class="free">
+没钱用模型？<code>opencode-chat --free</code> 自动选免费模型（可白嫖），模型列表里免费的全部自动标注。
+</div>
+
+<h2>安装（Termux arm64）</h2>
+<pre>pkg install -y proot git ripgrep curl tar
+curl -fsSL https://raw.githubusercontent.com/plank-bbbl/opencode-termux/main/install.sh | bash</pre>
+<p>产物约 122MB（官方二进制本体大），流量有限先想好。</p>
+
+<h2>用法</h2>
+<pre>opencode-chat --free   # 对话模式 + 自动免费模型
+opencode-chat          # 对话模式，/free 看可白嫖列表
+opencode               # 原版 TUI</pre>
+
+<h2>为什么手机跑不了原版</h2>
+<p>官方 linux-arm64-musl 二进制要 <code>/lib/ld-musl-aarch64.so.1</code> 和 <code>libstdc++.so.6</code>，Android 没有。本项目用 proot 绑定打包的 musl 库，官方二进制原样运行，这就是 opencode termux 适配。</p>
+
+<h2>开源</h2>
+<p>MIT 开源，产物在 GitHub Releases：<a href="https://github.com/plank-bbbl/opencode-termux">github.com/plank-bbbl/opencode-termux</a></p>
+
+<footer><small>关键词：白嫖模型 · opencode termux · 手机版opencode · 免费模型 · 没钱用模型 · 开源</small></footer>
+</body>
+</html>

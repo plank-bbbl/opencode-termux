@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# opencode Termux wrapper: official linux-arm64-musl binary needs
+# /lib/ld-musl-aarch64.so.1 + libstdc++.so.6, neither exists on Android.
+# proot bind-mounts the bundled musl loader/libs at those paths, so the
+# binary (and the server child process it spawns from its own path) runs
+# unmodified. patchelf is NOT used: it segfaults Bun-compiled binaries.
+set -e
+PREFIX="${PREFIX:-/data/data/com.termux/files/usr}"
+LIBDIR="${OPENCODE_TERMUX_LIBDIR:-$PREFIX/lib/opencode-termux}"
+BIN="$LIBDIR/opencode-bin"
+export TMPDIR="${TMPDIR:-$PREFIX/tmp}"
+export SHELL="${SHELL:-$PREFIX/bin/bash}"
+mkdir -p "$TMPDIR" 2>/dev/null || true
+
+if [ ! -x "$BIN" ]; then
+  echo "opencode-bin not found at $BIN" >&2
+  echo "Re-run install.sh from https://github.com/plank-bbbl/opencode-termux" >&2
+  exit 1
+fi
+
+# Already on a musl system (Alpine etc.): run directly.
+if [ -e /lib/ld-musl-aarch64.so.1 ] || [ -e /lib/ld-musl-x86_64.so.1 ]; then
+  exec "$BIN" "$@"
+fi
+
+if ! command -v proot >/dev/null 2>&1; then
+  echo "需要 proot: pkg install proot" >&2
+  exit 1
+fi
+
+BINDS=(
+  -b "$LIBDIR/ld-musl-aarch64.so.1:/lib/ld-musl-aarch64.so.1"
+  -b "$LIBDIR/ld-musl-aarch64.so.1:/lib/libc.musl-aarch64.so.1"
+  -b "$LIBDIR/libstdc++.so.6:/usr/lib/libstdc++.so.6"
+  -b "$LIBDIR/libgcc_s.so.1:/usr/lib/libgcc_s.so.1"
+)
+# DNS + CA certs: musl/Bun look at /etc paths that Android does not have.
+[ -f "$PREFIX/etc/resolv.conf" ] && BINDS+=(-b "$PREFIX/etc/resolv.conf:/etc/resolv.conf")
+[ -f "$PREFIX/etc/tls/cert.pem" ] && BINDS+=(-b "$PREFIX/etc/tls/cert.pem:/etc/ssl/certs/ca-certificates.crt")
+[ -f "$PREFIX/etc/hosts" ] && BINDS+=(-b "$PREFIX/etc/hosts:/etc/hosts")
+
+exec proot "${BINDS[@]}" "$BIN" "$@"
